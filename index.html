@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>6MT — Curriculum Test</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --color-bg: #ffffff;
+      --color-bg-secondary: #f5f5f4;
+      --color-text-primary: #1a1a18;
+      --color-text-secondary: #6b6b67;
+      --color-border: rgba(0,0,0,0.15);
+      --color-border-hover: rgba(0,0,0,0.3);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --color-bg: #1c1c1a;
+        --color-bg-secondary: #2a2a28;
+        --color-text-primary: #f0ede8;
+        --color-text-secondary: #9a9a94;
+        --color-border: rgba(255,255,255,0.15);
+        --color-border-hover: rgba(255,255,255,0.3);
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--color-bg);
+      color: var(--color-text-primary);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container { max-width: 860px; margin: 0 auto; }
+
+    h1 { font-size: 22px; font-weight: 500; margin-bottom: 4px; }
+    .subtitle { font-size: 14px; color: var(--color-text-secondary); margin-bottom: 1.5rem; line-height: 1.5; }
+
+    /* Scoreboard */
+    .scoreboard { display: flex; gap: 12px; margin-bottom: 1rem; flex-wrap: wrap; }
+    .metric {
+      background: var(--color-bg-secondary);
+      border-radius: var(--radius-md);
+      padding: 12px 16px; flex: 1; min-width: 90px;
+    }
+    .metric-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px; }
+    .metric-value { font-size: 22px; font-weight: 500; }
+
+    .progress-bar-wrap {
+      height: 6px; background: var(--color-bg-secondary);
+      border-radius: 3px; margin-bottom: 1.5rem; overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%; background: #639922; border-radius: 3px; transition: width 0.4s;
+    }
+
+    /* Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px; margin-bottom: 1.5rem;
+    }
+    @media (max-width: 600px) {
+      .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 380px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .cell {
+      background: var(--color-bg);
+      border: 0.5px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 10px 8px; cursor: pointer;
+      min-height: 80px; display: flex; flex-direction: column;
+      justify-content: space-between; transition: border-color 0.15s;
+      position: relative;
+    }
+    .cell:hover:not(.done) { border-color: var(--color-border-hover); }
+    .cell.done-correct { background: #EAF3DE; border-color: #639922; }
+    .cell.done-wrong   { background: #FAECE7; border-color: #993C1D; }
+    .cell-text { font-size: 11px; line-height: 1.4; flex: 1; color: var(--color-text-primary); }
+    .cell.done-correct .cell-text,
+    .cell.done-wrong   .cell-text { color: #1a1a18; }
+    .cell-pts { font-size: 11px; font-weight: 500; margin-top: 6px; color: var(--color-text-secondary); }
+    .cell.done-correct .cell-pts { color: #3B6D11; }
+    .cell.done-wrong   .cell-pts { color: #993C1D; }
+    .cell-icon { position: absolute; top: 6px; right: 6px; font-size: 14px; }
+    .cell.done-correct .cell-icon { color: #3B6D11; }
+    .cell.done-wrong   .cell-icon { color: #993C1D; }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 100; padding: 1rem;
+    }
+    .modal {
+      background: var(--color-bg);
+      border: 0.5px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem; width: 500px; max-width: 100%;
+      max-height: 90vh; overflow-y: auto;
+    }
+    .modal-header {
+      display: flex; justify-content: space-between;
+      align-items: flex-start; gap: 12px; margin-bottom: 8px;
+    }
+    .modal-header h2 { font-size: 15px; font-weight: 500; flex: 1; }
+    .pts-badge {
+      font-size: 11px; font-weight: 500;
+      background: var(--color-bg-secondary); color: var(--color-text-secondary);
+      border-radius: 20px; padding: 3px 10px; white-space: nowrap;
+    }
+
+    textarea {
+      width: 100%; min-height: 80px; font-size: 14px;
+      font-family: inherit; resize: vertical;
+      background: var(--color-bg); color: var(--color-text-primary);
+      border: 0.5px solid var(--color-border); border-radius: var(--radius-md);
+      padding: 8px 10px; margin-bottom: 10px; line-height: 1.5;
+    }
+    textarea:focus { outline: none; border-color: var(--color-border-hover); }
+
+    .btn-row { display: flex; gap: 8px; justify-content: flex-end; }
+    button {
+      font-family: inherit; font-size: 13px; cursor: pointer;
+      border-radius: var(--radius-md); padding: 7px 14px;
+      border: 0.5px solid var(--color-border);
+      background: transparent; color: var(--color-text-primary);
+      transition: background 0.15s;
+    }
+    button:hover { background: var(--color-bg-secondary); }
+    .btn-primary {
+      background: var(--color-text-primary); color: var(--color-bg);
+      border-color: var(--color-text-primary);
+    }
+    .btn-primary:hover { opacity: 0.85; background: var(--color-text-primary); }
+
+    hr { border: none; border-top: 0.5px solid var(--color-border); margin: 1rem 0; }
+
+    /* Comparison */
+    .comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+    @media (max-width: 420px) { .comparison { grid-template-columns: 1fr; } }
+    .comp-box { border-radius: var(--radius-md); padding: 10px 12px; }
+    .comp-box.yours {
+      background: var(--color-bg-secondary);
+      border: 0.5px solid var(--color-border);
+    }
+    .comp-box.model { background: #E6F1FB; border: 0.5px solid #378ADD; }
+    .comp-label { font-size: 11px; font-weight: 500; margin-bottom: 6px; }
+    .comp-box.yours .comp-label { color: var(--color-text-secondary); }
+    .comp-box.model .comp-label { color: #185FA5; }
+    .comp-text { font-size: 13px; line-height: 1.5; color: #1a1a18; }
+    .comp-box.yours .comp-text { color: var(--color-text-primary); }
+
+    /* Keywords */
+    .section-label { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 6px; }
+    .keywords-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1rem; }
+    .kw {
+      font-size: 11px; padding: 3px 8px; border-radius: 20px; font-weight: 500;
+    }
+    .kw.hit { background: #EAF3DE; color: #27500A; border: 0.5px solid #639922; }
+    .kw.miss { background: var(--color-bg-secondary); color: var(--color-text-secondary); border: 0.5px solid var(--color-border); }
+
+    /* Suggestion */
+    .suggestion {
+      border-radius: var(--radius-md); padding: 10px 12px;
+      font-size: 13px; margin-bottom: 1rem; line-height: 1.5;
+    }
+    .suggestion.looks-good { background: #EAF3DE; border: 0.5px solid #639922; color: #27500A; }
+    .suggestion.partial    { background: #FAEEDA; border: 0.5px solid #BA7517; color: #412402; }
+    .suggestion.no-match   { background: #FAECE7; border: 0.5px solid #993C1D; color: #4A1B0C; }
+
+    /* Self-assess */
+    .self-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 8px; }
+    .self-btns { display: flex; gap: 8px; }
+    .self-btns button { flex: 1; font-size: 13px; padding: 8px 12px; }
+    .btn-got-it {
+      background: #EAF3DE !important; color: #27500A !important;
+      border: 0.5px solid #639922 !important;
+    }
+    .btn-got-it:hover { background: #C0DD97 !important; }
+    .btn-didnt {
+      background: #FAECE7 !important; color: #4A1B0C !important;
+      border: 0.5px solid #993C1D !important;
+    }
+    .btn-didnt:hover { background: #F5C4B3 !important; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>6MT — curriculum test</h1>
+  <p class="subtitle">Click a question, write your answer, then compare it to the model answer and decide your own score.</p>
+
+  <div class="scoreboard">
+    <div class="metric"><div class="metric-label">Score</div><div class="metric-value" id="score">0 / 40</div></div>
+    <div class="metric"><div class="metric-label">Answered</div><div class="metric-value" id="answered">0</div></div>
+    <div class="metric"><div class="metric-label">Remaining</div><div class="metric-value" id="remaining">25</div></div>
+  </div>
+  <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress" style="width:0%"></div></div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="modal-overlay hidden" id="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-q">
+    <div class="modal-header">
+      <h2 id="modal-q"></h2>
+      <span class="pts-badge" id="modal-pts"></span>
+    </div>
+
+    <div id="phase-input">
+      <textarea id="modal-input" placeholder="Type your answer here…"></textarea>
+      <div class="btn-row">
+        <button onclick="closeModal()">Close</button>
+        <button class="btn-primary" onclick="showComparison()">Check answer</button>
+      </div>
+    </div>
+
+    <div id="phase-compare" class="hidden">
+      <hr>
+      <div class="comparison">
+        <div class="comp-box yours">
+          <div class="comp-label">Your answer</div>
+          <div class="comp-text" id="your-answer-text"></div>
+        </div>
+        <div class="comp-box model">
+          <div class="comp-label">Model answer</div>
+          <div class="comp-text" id="model-answer-text"></div>
+        </div>
+      </div>
+
+      <div class="section-label">Key concepts</div>
+      <div class="keywords-row" id="keywords-row"></div>
+
+      <div class="suggestion" id="suggestion"></div>
+
+      <div class="self-label">Did your answer cover the key idea(s)?</div>
+      <div class="self-btns">
+        <button class="btn-got-it" onclick="scoreIt(true)"><i class="ti ti-check" aria-hidden="true"></i> Yes, I got it</button>
+        <button class="btn-didnt" onclick="scoreIt(false)"><i class="ti ti-x" aria-hidden="true"></i> No, I didn't</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "Name at least one Irish Nobel Prize winner of literature",
+    pts: 3,
+    model: "William Butler Yeats or Seamus Heaney",
+    keywords: ["yeats", "heaney", "william", "seamus"]
+  },
+  {
+    q: "What is an epigram?",
+    pts: 2,
+    model: "A pithy saying or remark expressing an idea in a clever and amusing way.",
+    keywords: ["pithy", "clever", "witty", "amusing", "saying", "remark"]
+  },
+  {
+    q: "When did Ireland gain independence from the UK?",
+    pts: 3,
+    model: "1921",
+    keywords: ["1921"]
+  },
+  {
+    q: "What is a dramatist?",
+    pts: 2,
+    model: "A person who writes plays — a playwright.",
+    keywords: ["playwright", "plays", "writes"]
+  },
+  {
+    q: "What is a 'comedy of manners'?",
+    pts: 2,
+    model: "A satirical portrayal of behaviour in a particular social group.",
+    keywords: ["satir", "social", "behaviour", "behavior", "group", "manners"]
+  },
+  {
+    q: "Who wrote The Importance of Being Earnest?",
+    pts: 1,
+    model: "Oscar Wilde",
+    keywords: ["oscar", "wilde"]
+  },
+  {
+    q: "What do we call the period of political violence and tension in Ireland?",
+    pts: 1,
+    model: "The Troubles",
+    keywords: ["troubles"]
+  },
+  {
+    q: "What do we call the framework for peace in Ireland of 1998?",
+    pts: 2,
+    model: "The Good Friday Agreement",
+    keywords: ["good friday", "agreement", "friday"]
+  },
+  {
+    q: "What is slant rhyme?",
+    pts: 2,
+    model: "Words that share similar sounds but aren't exactly perfect rhymes — e.g. ditch & mulch.",
+    keywords: ["similar", "not perfect", "approximate", "near", "imperfect", "almost"]
+  },
+  {
+    q: "What is wit / to be witty?",
+    pts: 2,
+    model: "Showing quick and inventive verbal humour.",
+    keywords: ["quick", "inventive", "verbal", "humour", "humor", "clever"]
+  },
+  {
+    q: "Who wrote Normal People?",
+    pts: 1,
+    model: "Sally Rooney",
+    keywords: ["sally", "rooney"]
+  },
+  {
+    q: "Which two groups are or were in conflict in Ireland?",
+    pts: 1,
+    model: "Catholics (pro Irish independence) and Protestants (pro remaining in the UK).",
+    keywords: ["catholic", "protestant"]
+  },
+  {
+    q: "What do we call the study of words?",
+    pts: 2,
+    model: "Morphology",
+    keywords: ["morphology"]
+  },
+  {
+    q: "Explain the title and irony of the play The Importance of Being Earnest",
+    pts: 2,
+    model: "The characters have to pretend to be called Ernest, but they also learn they need to be earnest (sincere/oprecht) — a pun on the name.",
+    keywords: ["ernest", "earnest", "pun", "oprecht", "sincere", "pretend", "name"]
+  },
+  {
+    q: "How is tension created in Normal People?",
+    pts: 3,
+    model: "Through dialogue and through the structure — jumping back and forth in time and leaving cliffhangers.",
+    keywords: ["dialogue", "structure", "cliffhanger", "time", "back and forth"]
+  },
+  {
+    q: "Irish is a rhotic language — what does this mean?",
+    pts: 3,
+    model: "A language in which /r/ is clearly pronounced.",
+    keywords: ["r", "pronounced", "rhotic", "clearly"]
+  },
+  {
+    q: "What do we call a 'strofe' of a poem in English?",
+    pts: 2,
+    model: "A stanza",
+    keywords: ["stanza"]
+  },
+  {
+    q: "In what century did Oscar Wilde live?",
+    pts: 3,
+    model: "The 19th century (1800s)",
+    keywords: ["19", "nineteenth", "1800"]
+  },
+  {
+    q: "What is the moral in the story of The Selfish Giant?",
+    pts: 2,
+    model: "When the giant opened his heart, summer returned. You shouldn't be selfish.",
+    keywords: ["selfish", "heart", "open", "share"]
+  },
+  {
+    q: "Name at least one thing you lose when you adapt a book into a film or series",
+    pts: 2,
+    model: "Time (the reading experience is longer), internal monologue / the characters' thoughts.",
+    keywords: ["time", "monologue", "thoughts", "reading", "internal", "inner", "imagination"]
+  },
+  {
+    q: "What language has most speakers (1st & 2nd language) in the world?",
+    pts: 1,
+    model: "English",
+    keywords: ["english"]
+  },
+  {
+    q: "What is unique about the position of English in the world right now?",
+    pts: 1,
+    model: "Far more 2nd language speakers (or language learners) than native speakers.",
+    keywords: ["2nd", "second", "native", "more learners", "non-native"]
+  },
+  {
+    q: "What is one of the reasons in history for the spread of English?",
+    pts: 1,
+    model: "Colonization / the British Empire.",
+    keywords: ["colon", "empire", "british", "trade"]
+  },
+  {
+    q: "What is a chain shift?",
+    pts: 1,
+    model: "A set of pronunciation changes in one sound that trigger changes in other sounds.",
+    keywords: ["chain", "pronunciation", "sound", "trigger", "change"]
+  },
+  {
+    q: "How do New Zealanders pronounce the name 'Bret'?",
+    pts: 1,
+    model: "Like 'Brit'",
+    keywords: ["brit"]
+  }
+];
+
+const maxScore = questions.reduce((s, q) => s + q.pts, 0);
+let scores = new Array(questions.length).fill(null);
+let currentIdx = null;
+
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  questions.forEach((q, i) => {
+    const cell = document.createElement('div');
+    const done = scores[i] !== null;
+    cell.className = 'cell' + (done ? (scores[i] ? ' done-correct' : ' done-wrong') : '');
+    cell.innerHTML = `<span class="cell-text">${q.q}</span><span class="cell-pts">${q.pts}p</span>`;
+    if (done) {
+      const icon = document.createElement('i');
+      icon.className = 'ti ' + (scores[i] ? 'ti-check' : 'ti-x') + ' cell-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      cell.appendChild(icon);
+    } else {
+      cell.setAttribute('role', 'button');
+      cell.setAttribute('tabindex', '0');
+      cell.onclick = () => openModal(i);
+      cell.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') openModal(i); };
+    }
+    grid.appendChild(cell);
+  });
+  updateStats();
+}
+
+function openModal(i) {
+  currentIdx = i;
+  const q = questions[i];
+  document.getElementById('modal-q').textContent = q.q;
+  document.getElementById('modal-pts').textContent = q.pts + (q.pts === 1 ? ' point' : ' points');
+  document.getElementById('modal-input').value = '';
+  document.getElementById('modal-input').disabled = false;
+  document.getElementById('phase-input').classList.remove('hidden');
+  document.getElementById('phase-compare').classList.add('hidden');
+  document.getElementById('modal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('modal-input').focus(), 50);
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.add('hidden');
+  currentIdx = null;
+}
+
+function normalize(s) { return s.toLowerCase().trim(); }
+
+function showComparison() {
+  const input = document.getElementById('modal-input').value.trim();
+  if (!input) return;
+  const q = questions[currentIdx];
+  const inputNorm = normalize(input);
+
+  document.getElementById('your-answer-text').textContent = input;
+  document.getElementById('model-answer-text').textContent = q.model;
+
+  const kwRow = document.getElementById('keywords-row');
+  kwRow.innerHTML = '';
+  let hits = 0;
+  q.keywords.forEach(kw => {
+    const hit = inputNorm.includes(normalize(kw));
+    if (hit) hits++;
+    const span = document.createElement('span');
+    span.className = 'kw ' + (hit ? 'hit' : 'miss');
+    span.innerHTML = (hit ? '<i class="ti ti-check" aria-hidden="true" style="font-size:11px;margin-right:3px"></i>' : '') + kw;
+    kwRow.appendChild(span);
+  });
+
+  const ratio = q.keywords.length ? hits / q.keywords.length : 0;
+  const sug = document.getElementById('suggestion');
+  if (ratio >= 0.5) {
+    sug.className = 'suggestion looks-good';
+    sug.innerHTML = `<strong>Looks good.</strong> Your answer covers ${hits} of ${q.keywords.length} key concept${q.keywords.length !== 1 ? 's' : ''}.`;
+  } else if (ratio >= 0.2 || hits > 0) {
+    sug.className = 'suggestion partial';
+    sug.innerHTML = `<strong>Partial match.</strong> Your answer covers ${hits} of ${q.keywords.length} key concept${q.keywords.length !== 1 ? 's' : ''}.`;
+  } else {
+    sug.className = 'suggestion no-match';
+    sug.innerHTML = `<strong>Doesn't seem to match.</strong> Compare your answer to the model carefully.`;
+  }
+
+  document.getElementById('modal-input').disabled = true;
+  document.getElementById('phase-input').classList.add('hidden');
+  document.getElementById('phase-compare').classList.remove('hidden');
+}
+
+function scoreIt(got) {
+  scores[currentIdx] = got;
+  closeModal();
+  renderGrid();
+}
+
+function updateStats() {
+  const answered = scores.filter(s => s !== null).length;
+  const earned = scores.reduce((sum, s, i) => sum + (s ? questions[i].pts : 0), 0);
+  document.getElementById('score').textContent = earned + ' / ' + maxScore;
+  document.getElementById('answered').textContent = answered;
+  document.getElementById('remaining').textContent = questions.length - answered;
+  document.getElementById('progress').style.width = Math.round(earned / maxScore * 100) + '%';
+}
+
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal')) closeModal();
+});
+document.getElementById('modal-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); showComparison(); }
+});
+
+renderGrid();
+</script>
+</body>
+</html>
